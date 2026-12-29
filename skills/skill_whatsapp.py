@@ -63,7 +63,8 @@ class WhatsAppSender:
                 # Não conectada → tentar reconectar
                 print("[WhatsAppSender] Instância conectada? Não. Tentando reconectar...")
                 try:
-                    r = requests.post(self._connect_url, headers=headers, timeout=timeout)
+                    # Evolution API v2: a rota de conexão (QR/pairing) responde a GET
+                    r = requests.get(self._connect_url, headers=headers, timeout=timeout)
                     print(f"[WhatsAppSender] Reconnect response: {r.status_code}")
                     if r.status_code in (200, 201):
                         time.sleep(3)

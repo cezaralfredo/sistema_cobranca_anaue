@@ -11,6 +11,7 @@ imagem de cron externa nem de acesso ao /var/run/docker.sock.
 
 import datetime
 import os
+import time
 from zoneinfo import ZoneInfo
 
 import main as cobranca
@@ -46,5 +47,4 @@ def main_loop():
 
 
 if __name__ == "__main__":
-    import time
     main_loop()

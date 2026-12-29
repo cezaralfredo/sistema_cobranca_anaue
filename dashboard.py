@@ -164,7 +164,7 @@ def dashboard():
             if r.status_code == 200:
                 instance_data = r.json().get("instance", {})
                 st = instance_data.get("state", "close")
-                whatsapp_info["connected"] = st == "open"
+                whatsapp_info["connected"] = st in ("open", "connecting")
                 whatsapp_info["logged_in"] = st == "open"
                 whatsapp_info["name"] = instance_data.get("instanceName") or config.WHATSAPP_INSTANCE
                 whatsapp_online = st == "open"
@@ -214,18 +214,24 @@ def editar_cliente(id):
         return redirect(url_for("dashboard"))
 
     if request.method == "POST":
+        nova_data_vencimento = _format_date_input(request.form.get("data_vencimento", ""))
         dados_atualizados = {
             "nome": request.form.get("nome", "").strip(),
             "telefone": request.form.get("telefone", "").strip(),
             "email": request.form.get("email", "").strip(),
             "cobranca": {
                 "status": request.form.get("status", "pendente"),
-                "data_vencimento": _format_date_input(request.form.get("data_vencimento", "")),
+                "data_vencimento": nova_data_vencimento,
                 "pix": request.form.get("pix", "").strip(),
                 "valor": float(request.form.get("valor", 0) or 0),
             },
             "mensagem_customizada": request.form.get("mensagem_customizada", "").strip(),
         }
+        # Ao mudar o vencimento (novo ciclo), limpa os estágios já notificados
+        # para que a régua volte a cobrar o cliente no novo ciclo.
+        data_anterior = (cliente.get("cobranca", {}) or {}).get("data_vencimento", "")
+        if nova_data_vencimento != data_anterior:
+            dados_atualizados["notificacoes_enviadas"] = []
         colecao.update_one({"_id": ObjectId(id)}, {"$set": dados_atualizados})
         flash("Cliente atualizado com sucesso!", "success")
         return redirect(url_for("dashboard"))
